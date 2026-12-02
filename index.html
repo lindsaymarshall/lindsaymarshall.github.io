@@ -108,8 +108,13 @@ a.t:focus-visible, .hit:focus-visible, .snd:focus-visible { outline: 2px solid v
 .st-track:focus-visible { outline: 2px solid var(--coral); outline-offset: -2px; }
 .st-slide { --u: calc(var(--sh) / var(--k)); position: relative; flex: none; height: var(--sh); width: calc(var(--sh) * var(--ar)); scroll-snap-align: center; scroll-snap-stop: always;
   border-radius: 10px; overflow: hidden; box-shadow: 0 8px 22px rgba(30, 10, 22, .3);
-  transform: scale(.84); opacity: .5; transition: transform .45s cubic-bezier(.2, .7, .2, 1), opacity .45s; }
-.st-slide.on { transform: none; opacity: 1; }
+  transform: perspective(1000px) rotateY(0deg) scale(.84); opacity: .85; filter: brightness(.62);
+  transition: transform .6s cubic-bezier(.2, .7, .2, 1), opacity .6s, filter .6s; }
+/* coverflow: the middle slide faces you and the ones beside it angle away */
+.st-slide.st-l { transform: perspective(1000px) rotateY(42deg) scale(.84); }
+.st-slide.st-r { transform: perspective(1000px) rotateY(-42deg) scale(.84); }
+.st-slide.on { transform: perspective(1000px) rotateY(0deg) scale(1); opacity: 1; filter: none; }
+@media (prefers-reduced-motion: reduce) { .st-slide.st-l, .st-slide.st-r { transform: scale(.84); } }
 .st-slide > .im, .st-slide > .g, .st-slide > .vid { left: 0; top: 0; }
 .st-slide.st-cut { box-shadow: none; border-radius: 0; }
 .st-slide.st-ph { border-radius: calc(32 * var(--u)); box-shadow: none; overflow: visible; }
@@ -985,6 +990,9 @@ document.querySelectorAll('.strip .st-track').forEach(function (track) {
       cur = i;
       slides.forEach(function (s, j) {
         s.classList.toggle('on', j === i);
+        // coverflow: slides before the middle one angle one way, slides after it the other
+        s.classList.toggle('st-l', j < i);
+        s.classList.toggle('st-r', j > i);
         var v = s.querySelector('video');
         if (!v) return;
         if (j === i) {
