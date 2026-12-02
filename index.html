@@ -108,12 +108,15 @@ a.t:focus-visible, .hit:focus-visible, .snd:focus-visible { outline: 2px solid v
 .st-track:focus-visible { outline: 2px solid var(--coral); outline-offset: -2px; }
 .st-slide { --u: calc(var(--sh) / var(--k)); position: relative; flex: none; height: var(--sh); width: calc(var(--sh) * var(--ar)); scroll-snap-align: center; scroll-snap-stop: always;
   border-radius: 10px; overflow: hidden; box-shadow: 0 8px 22px rgba(30, 10, 22, .3);
-  transform: perspective(1000px) rotateY(0deg) scale(.84); opacity: .85; filter: brightness(.62);
+  --persp: calc(var(--sh) * var(--ar) * 3.4); transform: perspective(var(--persp)) rotateY(0deg) scale(.84); opacity: .85; filter: brightness(.62) blur(2.5px);
   transition: transform .6s cubic-bezier(.2, .7, .2, 1), opacity .6s, filter .6s; }
 /* coverflow: the middle slide faces you and the ones beside it angle away */
-.st-slide.st-l { transform: perspective(1000px) rotateY(42deg) scale(.84); }
-.st-slide.st-r { transform: perspective(1000px) rotateY(-42deg) scale(.84); }
-.st-slide.on { transform: perspective(1000px) rotateY(0deg) scale(1); opacity: 1; filter: none; }
+.st-slide.st-l { transform: perspective(var(--persp)) rotateY(42deg) scale(.84); }
+.st-slide.st-r { transform: perspective(var(--persp)) rotateY(-42deg) scale(.84); }
+.st-slide.on { transform: perspective(var(--persp)) rotateY(0deg) scale(1); opacity: 1; filter: brightness(1) blur(0); }
+/* soft edges: side slides fade into the background instead of stopping at a hard line */
+.st-track { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade, 15%), #000 calc(100% - var(--fade, 15%)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade, 15%), #000 calc(100% - var(--fade, 15%)), transparent 100%); }
 @media (prefers-reduced-motion: reduce) { .st-slide.st-l, .st-slide.st-r { transform: scale(.84); } }
 .st-slide > .im, .st-slide > .g, .st-slide > .vid { left: 0; top: 0; }
 .st-slide.st-cut { box-shadow: none; border-radius: 0; }
@@ -985,9 +988,15 @@ document.querySelectorAll('.strip .st-track').forEach(function (track) {
       var v = s.querySelector('video');
       if (v && !v.muted) { v.muted = true; var b = s.querySelector('.snd'); b.textContent = '🔇'; b.setAttribute('aria-label', 'Turn sound on'); }
     }
+    // the edges fade out up to the slide in the middle, so side slides melt away instead of being cut
+    function setFade() {
+      var s = slides[cur]; if (!s) return;
+      track.style.setProperty('--fade', Math.max(0, (track.clientWidth - s.offsetWidth) / 2 * 0.92) + 'px');
+    }
     function focusOn(i) {
       if (i === cur) return;
       cur = i;
+      setFade();
       slides.forEach(function (s, j) {
         s.classList.toggle('on', j === i);
         // coverflow: slides before the middle one angle one way, slides after it the other
@@ -1069,7 +1078,7 @@ document.querySelectorAll('.strip .st-track').forEach(function (track) {
       }, true);
     });
     if (loop) jumpTo(n); else focusOn(nearest());
-    addEventListener('resize', function () { jumpTo(loop ? n + cur % n : cur); });
+    addEventListener('resize', function () { jumpTo(loop ? n + cur % n : cur); setFade(); });
   });
 })();
 
